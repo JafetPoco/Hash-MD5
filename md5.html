@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MD5 desde cero · laboratorio</title>
+<style>
+  :root {
+    --bg: #f2f5f9;
+    --surface: #ffffff;
+    --ink: #16233a;
+    --muted: #64748b;
+    --line: #dbe3ee;
+    --accent: #0f766e;
+    --accent-strong: #0b5f59;
+    --navy: #1f3a5f;
+    --danger: #b42318;
+    --ok: #067647;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 10px 28px rgba(15, 23, 42, .07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220;
+      --surface: #111a2b;
+      --ink: #e6edf7;
+      --muted: #93a4bd;
+      --line: #22304a;
+      --accent: #2dd4bf;
+      --accent-strong: #5eead4;
+      --navy: #0f1c31;
+      --danger: #fca5a5;
+      --ok: #6ee7b7;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 14px 34px rgba(0, 0, 0, .38);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--sans);
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 8% -12%, rgba(15, 118, 110, .12), transparent 62%),
+      radial-gradient(900px 480px at 100% 0%, rgba(31, 58, 95, .10), transparent 58%),
+      var(--bg);
+  }
+  .top {
+    background: linear-gradient(135deg, #122238, var(--navy) 55%, #14524c);
+    color: #fff;
+    padding: 30px 20px 26px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+  }
+  .top .wrap {
+    max-width: 920px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 18px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .mark {
+    width: 56px; height: 56px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .18);
+    font-family: var(--mono); font-weight: 700; font-size: .92rem;
+    letter-spacing: .04em; color: #9ff3e6;
+  }
+  h1 { margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.85rem); letter-spacing: -.015em; }
+  .top p { margin: 5px 0 0; color: #b8c7da; font-size: .92rem; }
+  .badge {
+    font-family: var(--mono); font-size: .78rem; white-space: nowrap;
+    padding: 7px 12px; border-radius: 999px;
+    color: #dbe7f5; background: rgba(255, 255, 255, .10);
+    border: 1px solid rgba(255, 255, 255, .22);
+  }
+  .badge.good { color: #b7f7d8; background: rgba(16, 185, 129, .16); border-color: rgba(52, 211, 153, .55); }
+  .badge.bad { color: #fecaca; background: rgba(248, 113, 113, .16); border-color: rgba(248, 113, 113, .55); }
+
+  main { max-width: 920px; margin: 0 auto; padding: 26px 20px 54px; display: grid; gap: 16px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .card-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  h2 { margin: 0; font-size: 1.02rem; letter-spacing: .01em; }
+  .hint { color: var(--muted); font-size: .8rem; }
+
+  textarea {
+    width: 100%; min-height: 124px; resize: vertical;
+    padding: 12px 14px;
+    font-family: var(--mono); font-size: .95rem; line-height: 1.55;
+    color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea::placeholder { color: var(--muted); opacity: .8; }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, .16); }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .meta { color: var(--muted); font-size: .82rem; }
+
+  button {
+    font: inherit; cursor: pointer;
+    padding: 8px 14px; border-radius: 9px;
+    color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line);
+    transition: border-color .15s, color .15s, background .15s, transform .05s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent-strong); }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { background: var(--accent-strong); color: #fff; }
+  @media (prefers-color-scheme: dark) {
+    button.primary, button.primary:hover { color: #04231f; font-weight: 700; }
+  }
+  button.ok { border-color: var(--ok); color: var(--ok); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .result-card { border-top: 3px solid var(--accent); }
+  .digest-row { display: flex; gap: 10px; align-items: stretch; }
+  #digest {
+    flex: 1; min-width: 0;
+    padding: 13px 14px;
+    font-family: var(--mono); font-size: clamp(1.05rem, 2.7vw, 1.5rem);
+    letter-spacing: .045em; line-height: 1.25;
+    color: var(--accent-strong);
+    background: var(--bg);
+    border: 1px dashed var(--line); border-radius: 10px;
+    word-break: break-all;
+  }
+  #digest.loading { color: var(--muted); font-size: 1rem; letter-spacing: 0; }
+  #copy { flex: none; }
+
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 9px; margin-top: 14px;
+  }
+  .meta-grid > div {
+    background: var(--bg); border: 1px solid var(--line);
+    border-radius: 9px; padding: 8px 10px;
+  }
+  .meta-grid span {
+    display: block; font-size: .68rem; text-transform: uppercase;
+    letter-spacing: .07em; color: var(--muted); margin-bottom: 2px;
+  }
+  .meta-grid b { font-family: var(--mono); font-size: .92rem; font-weight: 600; }
+
+  details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 11px; }
+  summary { cursor: pointer; color: var(--muted); font-size: .83rem; }
+  summary:hover { color: var(--accent-strong); }
+  .details-body { display: grid; gap: 7px; margin-top: 11px; font-size: .85rem; }
+  .details-body > div { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .details-body span { color: var(--muted); }
+  .details-body b { font-weight: 600; text-align: right; }
+  .mono { font-family: var(--mono); font-size: .92em; }
+
+  .drop {
+    display: grid; justify-items: center; gap: 5px; text-align: center;
+    padding: 26px 18px; border: 1.5px dashed var(--line); border-radius: 12px;
+    background: var(--bg); cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.dragging { border-color: var(--accent); background: rgba(15, 118, 110, .06); }
+  .drop-icon { font-size: 1.6rem; line-height: 1; color: var(--accent); }
+  .drop b { font-weight: 600; }
+  .drop .hint { font-size: .78rem; }
+
+  .progress { height: 8px; margin-top: 14px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  #progress-bar {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, var(--accent), #5eead4);
+    transition: width .12s linear;
+  }
+
+  .verify { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .verify input {
+    flex: 1; min-width: 240px; padding: 10px 12px;
+    font-family: var(--mono); font-size: .88rem;
+    color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 9px; outline: none;
+  }
+  .verify input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, .14); }
+  .pill {
+    font-family: var(--mono); font-size: .78rem; white-space: nowrap;
+    padding: 7px 11px; border-radius: 999px;
+    color: var(--muted); background: var(--bg); border: 1px solid var(--line);
+  }
+  .pill.good { color: var(--ok); border-color: currentColor; background: rgba(6, 118, 71, .09); }
+  .pill.bad { color: var(--danger); border-color: currentColor; background: rgba(180, 35, 24, .09); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+  .chip {
+    padding: 6px 10px; border-radius: 999px;
+    font-family: var(--mono); font-size: .76rem;
+    background: var(--bg);
+  }
+
+  footer {
+    max-width: 920px; margin: 0 auto; padding: 0 20px 52px;
+    color: var(--muted); font-size: .8rem; line-height: 1.55;
+  }
+  footer p { margin: 7px 0; }
+  .warn { border-left: 3px solid #e8a33d; padding-left: 11px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  @media (max-width: 620px) {
+    .meta-grid { grid-template-columns: repeat(2, 1fr); }
+    .digest-row { flex-direction: column; }
+    #copy { align-self: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark">MD5</div>
+      <div>
+        <h1>MD5 desde cero</h1>
+        <p>Implementación MD5</p>
+      </div>
+    </div>
+    <div id="selftest-badge" class="badge" title="Comprobación contra vectores conocidos">comprobando…</div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-head">
+      <h2>Texto</h2>
+      <div class="hint">UTF-8 · el resumen se recalcula al escribir</div>
+    </div>
+    <label class="sr-only" for="input">Mensaje de texto</label>
+    <textarea id="input" spellcheck="false" autocapitalize="off" autocomplete="off"
+      placeholder="Escribe algo, por ejemplo: abc">abc</textarea>
+    <div class="row">
+      <button type="button" id="clear">Limpiar</button>
+      <span class="meta">El texto se codifica como UTF-8 antes de procesarse.</span>
+    </div>
+  </section>
+
+  <section class="card result-card">
+    <div class="card-head">
+      <h2>Resumen MD5</h2>
+      <div class="hint">128 bits · 32 dígitos hexadecimales</div>
+    </div>
+    <div class="digest-row">
+      <code id="digest" aria-live="polite">—</code>
+      <button type="button" id="copy">Copiar</button>
+    </div>
+    <div class="meta-grid">
+      <div><span>Bytes</span><b id="nbytes">0</b></div>
+      <div><span>Bits</span><b id="nbits">0</b></div>
+      <div><span>Bloques 512</span><b id="nblocks">0</b></div>
+      <div><span>Tiempo</span><b id="ntime">—</b></div>
+    </div>
+    <details>
+      <summary>Detalles del cálculo</summary>
+      <div class="details-body">
+        <div><span>Relleno</span><b id="padding">—</b></div>
+        <div><span>Estado final</span><b id="state" class="mono">—</b></div>
+        <div><span>Modo</span><b id="mode">—</b></div>
+        <div><span>Fuente</span><b id="source">—</b></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Archivo</h2>
+      <div class="hint">binario · procesado por trozos de 4 MiB</div>
+    </div>
+    <label id="drop" class="drop" for="file">
+      <input id="file" type="file" hidden>
+      <span class="drop-icon" aria-hidden="true">⇩</span>
+      <span><b>Arrastra un archivo</b> o haz clic para elegirlo</span>
+      <span class="hint">No se carga entero en memoria: se actualiza bloque a bloque.</span>
+    </label>
+    <div class="progress" id="progress-wrap" hidden>
+      <div id="progress-bar"></div>
+    </div>
+    <div class="row">
+      <span class="meta" id="file-meta"></span>
+      <button type="button" id="cancel-file" hidden>Cancelar</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Verificar</h2>
+      <div class="hint">compara el resumen con un MD5 conocido</div>
+    </div>
+    <div class="verify">
+      <label class="sr-only" for="expected">MD5 esperado</label>
+      <input id="expected" spellcheck="false" autocomplete="off"
+        placeholder="Pega aquí el MD5 esperado (32 hex)">
+      <span id="verify-result" class="pill">—</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Vectores de prueba</h2>
+      <div class="hint">clic para cargar el ejemplo en el campo de texto</div>
+    </div>
+    <div id="vectors" class="chips"></div>
+    <div class="row">
+      <button type="button" id="run-tests" class="primary">Ejecutar autocomprobación</button>
+      <span class="hint" id="test-output">La autocomprobación se ejecuta al cargar la página.</span>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="warn"><b>MD5 está roto para fines de seguridad.</b> Es posible fabricar
+  colisiones en segundos desde 2004. Úsalo solo para aprender, para detectar
+  corrupción accidental o para interoperar con sistemas heredados; nunca para
+  contraseñas, firmas o integridad frente a un atacante.</p>
+</footer>
+
+<noscript>
+  <p style="max-width:920px;margin:0 auto 40px;padding:0 20px;color:#b42318">
+    Esta página necesita JavaScript para calcular el hash.
+  </p>
+</noscript>
+
+<script src="md5.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const { MD5, toHex, selfTest, VECTORS } = MD5Lib;
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    input: $("input"),
+    digest: $("digest"),
+    copy: $("copy"),
+    clear: $("clear"),
+    nbytes: $("nbytes"),
+    nbits: $("nbits"),
+    nblocks: $("nblocks"),
+    ntime: $("ntime"),
+    padding: $("padding"),
+    state: $("state"),
+    mode: $("mode"),
+    source: $("source"),
+    file: $("file"),
+    drop: $("drop"),
+    progressWrap: $("progress-wrap"),
+    progressBar: $("progress-bar"),
+    fileMeta: $("file-meta"),
+    cancelFile: $("cancel-file"),
+    expected: $("expected"),
+    verifyResult: $("verify-result"),
+    badge: $("selftest-badge"),
+    vectors: $("vectors"),
+    runTests: $("run-tests"),
+    testOutput: $("test-output"),
+  };
+
+  let job = 0;            // identifica el trabajo actual (cancela hashes de archivo)
+  let currentDigest = ""; // resumen mostrado, en minúsculas
+
+  /* ------------------------------------------------------------ */
+  /* Utilidades de presentación                                    */
+  /* ------------------------------------------------------------ */
+
+  function formatBytes(n) {
+    if (n < 1024) return n + " B";
+    const units = ["KiB", "MiB", "GiB", "TiB"];
+    let value = n;
+    let unit = -1;
+    do {
+      value /= 1024;
+      unit++;
+    } while (value >= 1024 && unit < units.length - 1);
+    return value.toFixed(value < 10 ? 2 : 1) + " " + units[unit];
+  }
+
+  function formatNumber(n) {
+    return Number(n).toLocaleString("es-MX");
+  }
+
+  function formatTime(ms) {
+    if (ms < 0.1) return "< 0.1 ms";
+    if (ms < 1) return (ms * 1000).toFixed(0) + " µs";
+    if (ms < 1000) return ms.toFixed(2) + " ms";
+    return (ms / 1000).toFixed(2) + " s";
+  }
+
+  function padInfo(byteLength) {
+    const k = (56 - ((byteLength + 1) % 64) + 64) % 64;
+    return { k, blocks: (byteLength + 1 + k + 8) / 64 };
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Pintar resultados                                             */
+  /* ------------------------------------------------------------ */
+
+  function showResult({ bytes, digest, state, ms, mode, source }) {
+    currentDigest = toHex(digest);
+    els.digest.textContent = currentDigest;
+    els.digest.classList.remove("loading");
+
+    const info = padInfo(bytes);
+    els.nbytes.textContent = formatNumber(bytes);
+    els.nbits.textContent = formatNumber(bytes * 8);
+    els.nblocks.textContent = formatNumber(info.blocks);
+    els.ntime.textContent = formatTime(ms);
+    els.padding.textContent =
+      info.k + 1 + " bytes (0x80 + " + formatNumber(info.k) + " ceros) + 8 de longitud";
+    els.state.textContent =
+      "A=" + state[0] + "  B=" + state[1] + "  C=" + state[2] + "  D=" + state[3];
+    els.mode.textContent = mode;
+    els.source.textContent = source;
+
+    updateVerify();
+  }
+
+  function previewText(text) {
+    if (text.length === 0) return "cadena vacía";
+    const clean = text.replace(/\s+/g, " ");
+    return "«" + (clean.length > 44 ? clean.slice(0, 44) + "…" : clean) + "»";
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Hash de texto                                                 */
+  /* ------------------------------------------------------------ */
+
+  function hashText() {
+    job++; // invalida cualquier hash de archivo en curso
+
+    // Si había un archivo en curso, retirar su estado visual.
+    if (!els.progressWrap.hidden) els.fileMeta.textContent = "";
+    els.progressWrap.hidden = true;
+    els.cancelFile.hidden = true;
+
+    const text = els.input.value;
+    const bytes = new TextEncoder().encode(text);
+    const t0 = performance.now();
+    const h = new MD5();
+    h.update(bytes);
+    const digest = h.digest();
+    const ms = performance.now() - t0;
+
+    showResult({
+      bytes: bytes.length,
+      digest,
+      state: h.stateHex(),
+      ms,
+      mode: "texto UTF-8",
+      source: previewText(text),
+    });
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Hash de archivo por trozos                                    */
+  /* ------------------------------------------------------------ */
+
+  async function hashFile(file) {
+    const my = ++job;
+    const chunkSize = 4 * 1024 * 1024; // 4 MiB
+    const h = new MD5();
+    const t0 = performance.now();
+    let offset = 0;
+
+    currentDigest = "";
+    els.digest.textContent = "calculando…";
+    els.digest.classList.add("loading");
+    els.progressWrap.hidden = false;
+    els.progressBar.style.width = "0%";
+    els.cancelFile.hidden = false;
+    els.fileMeta.textContent = "Leyendo " + file.name + "…";
+    updateVerify();
+
+    try {
+      while (offset < file.size) {
+        const end = Math.min(offset + chunkSize, file.size);
+        const buffer = await file.slice(offset, end).arrayBuffer();
+        if (my !== job) return;
+
+        h.update(new Uint8Array(buffer));
+        offset = end;
+
+        const pct = file.size ? (offset / file.size) * 100 : 100;
+        els.progressBar.style.width = pct.toFixed(1) + "%";
+        els.fileMeta.textContent =
+          formatBytes(offset) + " de " + formatBytes(file.size) +
+          " · " + pct.toFixed(0) + "%";
+
+        await new Promise((resolve) => setTimeout(resolve, 0)); // ceder el hilo
+        if (my !== job) return;
+      }
+
+      const digest = h.digest();
+      const ms = performance.now() - t0;
+      if (my !== job) return;
+
+      showResult({
+        bytes: file.size,
+        digest,
+        state: h.stateHex(),
+        ms,
+        mode: "archivo binario",
+        source: file.name + " · " + formatBytes(file.size),
+      });
+
+      els.fileMeta.textContent =
+        file.name + " · " + formatBytes(file.size) + " · " + formatTime(ms);
+      els.progressBar.style.width = "100%";
+      els.progressWrap.hidden = true;
+      els.cancelFile.hidden = true;
+    } catch (err) {
+      if (my !== job) return;
+      els.digest.textContent = "—";
+      els.digest.classList.remove("loading");
+      currentDigest = "";
+      updateVerify();
+      els.fileMeta.textContent = "No se pudo leer el archivo: " + err.message;
+      els.progressWrap.hidden = true;
+      els.cancelFile.hidden = true;
+    }
+  }
+
+  function cancelFileJob() {
+    job++;
+    els.progressWrap.hidden = true;
+    els.cancelFile.hidden = true;
+    els.fileMeta.textContent = "Lectura cancelada.";
+    hashText();
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Verificación contra un hash esperado                          */
+  /* ------------------------------------------------------------ */
+
+  function updateVerify() {
+    const raw = els.expected.value
+      .trim()
+      .toLowerCase()
+      .replace(/^0x/, "")
+      .replace(/\s+/g, "");
+
+    const pill = els.verifyResult;
+
+    if (!raw) {
+      pill.textContent = "—";
+      pill.className = "pill";
+      return;
+    }
+    if (!/^[0-9a-f]{32}$/.test(raw)) {
+      pill.textContent = "formato inválido";
+      pill.className = "pill bad";
+      return;
+    }
+    if (!currentDigest) {
+      pill.textContent = "sin resumen";
+      pill.className = "pill";
+      return;
+    }
+
+    const match = raw === currentDigest;
+    pill.textContent = match ? "✓ coincide" : "✗ no coincide";
+    pill.className = "pill " + (match ? "good" : "bad");
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Copiar                                                        */
+  /* ------------------------------------------------------------ */
+
+  async function copyDigest() {
+    if (!/^[0-9a-f]{32}$/.test(currentDigest)) return;
+
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(currentDigest);
+      ok = true;
+    } catch (err) {
+      // Fallback para file:// o navegadores sin permisos de portapapeles.
+      const ta = document.createElement("textarea");
+      ta.value = currentDigest;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      ta.remove();
+    }
+
+    const previous = els.copy.textContent;
+    els.copy.textContent = ok ? "Copiado ✓" : "No se pudo";
+    els.copy.classList.toggle("ok", ok);
+    setTimeout(() => {
+      els.copy.textContent = previous;
+      els.copy.classList.remove("ok");
+    }, 1400);
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Autocomprobación                                              */
+  /* ------------------------------------------------------------ */
+
+  function runSelfTest(verbose) {
+    const res = selfTest();
+    const ok = res.failures.length === 0;
+
+    els.badge.textContent = ok
+      ? "autocomprobación " + res.passed + "/" + res.total
+      : "fallo " + res.failures.length + "/" + res.total;
+    els.badge.classList.toggle("good", ok);
+    els.badge.classList.toggle("bad", !ok);
+
+    if (verbose) {
+      els.testOutput.textContent = ok
+        ? res.passed + "/" + res.total + " pruebas correctas en " +
+          res.ms.toFixed(1) + " ms (incluye 1 000 000 de bytes)"
+        : "Fallos: " + res.failures.map((f) => f.label).join(", ");
+    }
+
+    return res;
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Vectores                                                      */
+  /* ------------------------------------------------------------ */
+
+  function buildVectors() {
+    const fragment = document.createDocumentFragment();
+
+    VECTORS.forEach((vector) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip";
+      button.textContent = vector.label;
+      button.title = "MD5 esperado: " + vector.expected;
+      button.addEventListener("click", () => {
+        els.input.value = vector.text;
+        els.input.focus();
+        hashText();
+      });
+      fragment.appendChild(button);
+    });
+
+    els.vectors.appendChild(fragment);
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Eventos                                                       */
+  /* ------------------------------------------------------------ */
+
+  els.input.addEventListener("input", hashText);
+  els.expected.addEventListener("input", updateVerify);
+  els.copy.addEventListener("click", copyDigest);
+  els.clear.addEventListener("click", () => {
+    els.input.value = "";
+    els.input.focus();
+    hashText();
+  });
+
+  els.file.addEventListener("change", () => {
+    const file = els.file.files && els.file.files[0];
+    if (file) hashFile(file);
+    els.file.value = ""; // permite volver a elegir el mismo archivo
+  });
+
+  ["dragenter", "dragover"].forEach((type) => {
+    els.drop.addEventListener(type, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      els.drop.classList.add("dragging");
+    });
+  });
+  ["dragleave", "dragend", "drop"].forEach((type) => {
+    els.drop.addEventListener(type, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      els.drop.classList.remove("dragging");
+    });
+  });
+  els.drop.addEventListener("drop", (e) => {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) hashFile(file);
+  });
+
+  // Evita que el navegador abra archivos soltados fuera de la zona.
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => e.preventDefault());
+
+  els.cancelFile.addEventListener("click", cancelFileJob);
+  els.runTests.addEventListener("click", () => runSelfTest(true));
+
+  /* ------------------------------------------------------------ */
+  /* Arranque                                                      */
+  /* ------------------------------------------------------------ */
+
+  buildVectors();
+  runSelfTest(false);
+  hashText();
+})();
+</script>
+</body>
+</html>
